@@ -22,8 +22,8 @@ P("Fashion-MNIST was released by Zalando Research as a harder drop-in replacemen
   "downloaded it with " + C("torchvision.datasets.FashionMNIST") + "; it is not synthetic, and it was not used in an "
   "earlier capstone project. In the notebook, I kept 6,000 training images aside as a validation set.")
 P("The data suits image generation for three reasons. It is large enough to learn a distribution (54,000 training "
-  "images), it is small enough to train on a laptop, and it is varied in shape: footwear and trousers are thin shapes "
-  "on an empty background (about two thirds of their pixels are exactly black), while pullovers, coats and bags fill "
+  "images), it is small enough to train on a laptop, and it is varied in shape: sandals, sneakers and trousers are thin "
+  "shapes on an empty background (about two thirds of their pixels are exactly black), while pullovers, coats and bags fill "
   "most of the frame (Figure 1). The labels were <i>not</i> used to train the VAE; I only used them afterwards to "
   "colour plots and to check which kinds of clothing the model generates. Pixels were scaled to the range 0 to 1, and "
   "no augmentation was applied, because the goal was to model the product photos as they are.")
@@ -38,7 +38,8 @@ P("<b>How a VAE generates.</b> A VAE has two networks (Kingma &amp; Welling, 201
 P("Training minimises the negative evidence lower bound. This loss has two parts. The reconstruction term measures "
   "how well the decoded image matches the input. The Kullback–Leibler (KL) term pulls every image's code distribution "
   "towards a standard normal prior. Because the KL term packs all codes into one smooth region, new images can be made "
-  "after training. You simply draw a random point from the standard normal distribution and decode it (Kingma &amp; "
+  "after training. A new image is made by drawing a random point from the standard normal distribution and "
+  "decoding it (Kingma &amp; "
   "Welling, 2019).")
 P("<b>Architecture.</b> The encoder has two convolutional layers (32 and 64 filters, 4 × 4 kernels, stride 2). "
   "They shrink the image from 28 × 28 to 14 × 14 to 7 × 7. After them come a 256-unit dense layer and two linear "
@@ -48,8 +49,8 @@ P("<b>Architecture.</b> The encoder has two convolutional layers (32 and 64 filt
   "are needed. Predicting the log-variance keeps the variance positive without a constraint.")
 P("The decoder mirrors the encoder. Dense layers go up to 64 × 7 × 7, and then two transposed convolutions bring the "
   "image back to 28 × 28. This way, neither half is a bottleneck. Hidden layers use ReLU. The decoder's last layer "
-  "outputs logits. The sigmoid is applied inside the binary cross-entropy loss, which is numerically more stable. It "
-  "is applied again for display, to obtain pixel values between 0 and 1. Each model has about 1.68 million "
+  "outputs logits. During training, the sigmoid is applied inside the binary cross-entropy loss, which is "
+  "numerically more stable. For display, a sigmoid turns the logits into pixel values between 0 and 1. Each model has about 1.68 million "
   "parameters.")
 P("<b>Loss and training.</b> The reconstruction term is binary cross-entropy, summed over the 784 pixels. It treats "
   "each pixel as the probability of \"ink\". This is the standard choice for images scaled to 0 to 1 (Kingma &amp; "
@@ -129,8 +130,9 @@ P("<b>Biased output.</b> The training data is perfectly balanced, but the genera
   "be the judge's own error, which is a limit of this check.")
 P("<b>Novelty.</b> For 500 samples per model, I found the nearest training image in pixel distance. The closest 16-D "
   "sample was 1.44 away from any training image. That is further than the closest real test image (0.83). The "
-  "closest pairs are also visibly different items, so no sample is a copy. On median, generated images were slightly "
-  "closer to a training image than real test images were (3.13 for 16-D and 2.64 for 2-D, against 3.47). This fits "
+  "closest pairs are also visibly different items, so no sample is a copy. The median distance to the "
+  "nearest training image was lower for generated images (2.64 for 2-D, 3.13 for 16-D) than for real test images "
+  "(3.47). This fits "
   "their blur. An averaged image sits near the middle of many training images at once.")
 P("<b>Comparison.</b> The 16-D model is better on almost every measure: lower loss, sharper samples and more very "
   "clear samples. But it is not better at avoiding failures. The share of ambiguous samples hardly changed (20.5% "
