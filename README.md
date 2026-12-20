@@ -17,9 +17,9 @@ Project 5 of the AI Mastery Capstone (Generative AI Applications). A convolution
 ## How to run
 
 ```bash
-python3 -m venv .venv
+python3.15 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/jupyter notebook generative_model.ipynb
 ```
 
-Then choose **Kernel → Restart & Run All**. Training uses a GPU if one is available (CUDA or Apple MPS) and the CPU otherwise. A full run takes about 6 to 8 minutes on an Apple-silicon Mac (GPU); on a CPU only it is much slower. Built and tested with Python 3.15.
+Then choose **Kernel → Restart Kernel and Run All Cells**. Training uses a GPU if one is available (CUDA or Apple MPS) and the CPU otherwise. A full run takes about 6 to 8 minutes on an Apple-silicon Mac (GPU); on a CPU only it is much slower. Built and tested with Python 3.15, which the pinned package versions need.
