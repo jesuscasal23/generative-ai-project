@@ -11,7 +11,7 @@ project = Path(sys.argv[1])
 FIG_DIR = project / "figures"
 
 TITLE = "Dreaming Up Clothes: Image Generation With a Convolutional Variational Autoencoder on Fashion-MNIST"
-TITLE_PAGE = ["Jesus Casal", "AI Mastery Capstone", "Project 5: Generative AI Applications", "December 19, 2026"]
+TITLE_PAGE = ["Jesus Casal", "AI Mastery Capstone", "Project 5: Generative AI Applications", "December 22, 2026"]
 MINOR = {"a", "an", "the", "and", "or", "of", "to", "by", "for", "in", "on", "vs."}
 
 # ---------------------------------------------------------------- content model
