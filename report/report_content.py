@@ -68,16 +68,23 @@ P("The main alternative was a fully connected network, which links every pixel t
   "about 4.9 million in the first layer, compared with 544 in mine. Convolutions therefore suit images better "
   "(Goodfellow et al., 2016). I did not train a fully connected version, so I cannot say how much worse its images would "
   "be.")
-P("<b>The encoder: from image to code.</b> I built the model in PyTorch. The encoder has to turn 784 pixels into a very "
-  "short code, so it shrinks the image step by step. Two convolutional layers with 32 and 64 filters reduce it from "
-  "28 × 28 to 14 × 14 to 7 × 7. They do this by moving the filter two pixels at a time (stride 2). Pooling layers could "
-  "also shrink the image, but they follow a fixed rule, while these layers learn what to keep. A dense layer with 256 "
-  "units then combines the details, because only together do they show a shirt or a boot. Two output layers give the mean "
-  "and the logarithm of the variance. The logarithm ensures that the variance is always positive.")
+P("<b>The encoder: from image to code.</b> The encoder turns an image of 784 pixels into a very short code. I built it in "
+  "PyTorch, and it works in three steps.")
+P("First, it finds details and shrinks the image. Two convolutional layers, with 32 and 64 filters, do this. Their filters "
+  "move two pixels at a time (stride 2), so each layer halves the width and height: from 28 × 28 to 14 × 14, and then to "
+  "7 × 7. Pooling could also shrink the image, but it follows a fixed rule. These layers learn what to keep.")
+P("Second, it puts the details together. A sleeve edge alone does not make a shirt. A dense layer with 256 units looks at "
+  "all the details at once, so the model can tell a shirt from a boot.")
+P("Third, it describes the area on the map where the photo belongs. One output layer gives the mean, which is the centre of "
+  "the area. The other gives the variance, which is its size. The variance is stored as a logarithm, because this keeps "
+  "it positive.")
 P("<b>The decoder: from code to image.</b> The decoder draws the new images, so it affects the result most directly. It "
-  "does the encoder's work in reverse. Dense layers turn the code into a rough 7 × 7 layout with 64 channels. Two "
-  "transposed convolutions then enlarge it to 14 × 14 and 28 × 28. A transposed convolution draws small learned patterns "
-  "instead of finding them, which helps neighbouring pixels to form edges and surfaces.")
+  "does the encoder's work in reverse, in two steps.")
+P("First, it makes a rough plan. Dense layers turn the code into a small 7 × 7 layout with 64 channels. Each channel "
+  "holds one kind of information about the image.")
+P("Second, it enlarges the plan and draws the details. Two transposed convolutions do this: from 7 × 7 to 14 × 14, and "
+  "then to 28 × 28. A normal convolution finds small patterns, while a transposed convolution draws them. This helps "
+  "neighbouring pixels to form edges and surfaces.")
 P("Hidden layers use ReLU, a simple function that lets the network learn complex shapes. A sigmoid turns the output into "
   "pixel values between 0 and 1. During training it is applied inside the loss, which is numerically more stable. Each "
   "model has about 1.68 million parameters. The design has limits: the results below show that outlines survive, while "
@@ -197,6 +204,24 @@ P("The data itself is also narrow. It reflects the range of one European retaile
   "(Birhane &amp; Prabhu, 2021). Here I measured the class mix. A deployed system should also correct it.")
 P("<b>Misuse.</b> Low-resolution clothing images have little potential for harm. However, the same VAE code trained "
   "on faces or real people could generate images of people who never consented. This project avoids that risk: the dataset shows no people, and the trained model is not released.")
+
+# ---------- Conclusion ----------
+P("Conclusion", "h1")
+P("This project asked whether a longer code, with 16 numbers instead of 2, produces better images. It does, but not in "
+  "every way. Table 2 sums up the comparison.")
+table(2, "Where the 16-D Model Is Better, Equal or Worse", [
+    ["What was compared", "2-D", "16-D", "16-D model is"],
+    ["Rebuilding photos (reconstruction error, lower is better)", "252.5", "224.9", "Better"],
+    ["Sharpness of new images (real images: 0.220)", "0.072", "0.101", "Better"],
+    ["Very clear new images (judge confidence above 0.9)", "28.2%", "35.9%", "Better"],
+    ["Unclear new images (judge confidence below 0.5)", "21.2%", "20.5%", "About equal"],
+    ["Share of sandals (real test images: 9.8%)", "5.6%", "3.8%", "Worse"],
+    ["Codes can be shown on a flat map", "Yes", "No", "Worse"],
+], "Shares are based on 2,000 new images per model. Produced in generative_model.ipynb.", [3.3, 0.8, 0.8, 1.4])
+P("The 16-D model is the better image generator. Its new images are about 40% sharper, and its reconstruction error is "
+  "about 11% lower. However, the images are still less than half as sharp as real photos. The longer code also did not solve "
+  "the main weakness: with both models, about one new image in five is unclear. The 2-D model remains useful for "
+  "seeing how the model organises clothing. Each model was trained only once, so small differences may be due to chance.")
 
 # ---------- Limitations and Future Improvements ----------
 P("Limitations and Future Improvements", "h1")
