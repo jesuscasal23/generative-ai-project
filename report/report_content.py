@@ -30,29 +30,58 @@ figure("fig1_dataset_samples.png", 1, "Ten Random Training Images per Class", 4.
 
 # ---------- Model Design and Training Approach ----------
 P("Model Design and Training Approach", "h1")
-P("<b>How a VAE generates.</b> A VAE has two networks (Kingma &amp; Welling, 2014). The <i>encoder</i> turns an image "
-  "into a code, and the <i>decoder</i> turns a code back into an image. The space of all possible codes is called the "
-  "<i>latent space</i>. The encoder does not give one fixed code. It gives a range, described by a mean and a "
-  "variance, and the code is drawn at random from that range. This teaches the decoder that nearby codes should give "
-  "similar images. The draw is written as the mean plus random noise times the standard deviation, so the network can "
-  "still learn through the random step. This is called the reparameterisation trick.")
-P("Training balances two goals. The first is a low <i>reconstruction error</i>: the rebuilt image should look like the "
-  "original. The second is a low <i>Kullback–Leibler (KL) divergence</i>: the codes should stay close to a standard "
-  "normal distribution, a bell curve centred on zero that is called the <i>prior</i>. The second goal makes generation possible. Because all codes are "
-  "pulled together around zero, a random point from the same bell curve can be decoded into a new image (Kingma &amp; "
-  "Welling, 2019). The training loss is the sum of the two parts and is called the <i>negative evidence lower bound "
-  "(ELBO)</i>.")
-P("<b>Architecture.</b> I built the model in PyTorch. The encoder has two convolutional layers (32 and 64 filters, 4 × 4 kernels, stride 2). "
-  "They shrink the image from 28 × 28 to 14 × 14 to 7 × 7. After them come a 256-unit dense layer and two linear "
-  "output heads, one for the mean and one for the log-variance. I chose convolutions because they reuse the same "
-  "filters across the image and detect local edges and textures. That suits images far better than a fully connected "
-  "network of similar size (Goodfellow et al., 2016). Stride 2 halves the resolution, so no separate pooling layers "
-  "are needed. Predicting the log-variance keeps the variance positive without a constraint.")
-P("The decoder mirrors the encoder. Dense layers go up to 64 × 7 × 7, and then two transposed convolutions bring the "
-  "image back to 28 × 28. This way, neither half is a bottleneck. Hidden layers use ReLU. The decoder's last layer "
-  "outputs logits. During training, the sigmoid is applied inside the binary cross-entropy loss, which is "
-  "numerically more stable. For display, a sigmoid turns the logits into pixel values between 0 and 1. Each model has about 1.68 million "
-  "parameters.")
+P("<b>How a VAE generates.</b> The goal is to create new clothing images. A VAE has two networks for this (Kingma "
+  "&amp; Welling, 2014). The <i>encoder</i> turns an image into a short list of numbers, called a code. The "
+  "<i>decoder</i> turns a code back into an image. All possible codes together form the <i>latent space</i>, which works "
+  "like a map: every point on it is a code, and the decoder can draw an image for every point.")
+P("To create a new image, I pick a random point on this map and let the decoder draw it. This works only if almost every "
+  "point stands for a believable piece of clothing. Learning to copy photos does not guarantee that. The photos could end "
+  "up as scattered points with empty gaps between them, and in a gap the decoder has never learned what to draw. A VAE "
+  "therefore adds two rules during training.")
+P("<b>Rule 1: Each photo covers a small area.</b> The encoder does not give one exact point. It gives a mean and a "
+  "variance, which describe a small area on the map, and the code is drawn at random from that area. The decoder must "
+  "rebuild the photo from any point in it. It learns that nearby points should give similar images, and this helps to "
+  "fill the gaps.")
+P("A network cannot learn through a purely random step. The code is therefore calculated as the mean plus random noise "
+  "times the standard deviation. The noise is random, but the mean and the standard deviation can still be learned. This "
+  "is called the <i>reparameterisation trick</i>.")
+P("<b>Rule 2: All codes stay in one known region.</b> To pick a random point, I must know where on the map to look. The "
+  "codes are therefore kept close to a bell curve centred on zero, the standard normal distribution. It is called the "
+  "<i>prior</i>. The decoder practises in this region during training, and I pick new points from the same region "
+  "afterwards. A new point is then likely to land where the decoder knows what to draw (Kingma &amp; Welling, 2019). "
+  "Without this rule, I would be guessing where to look. The bell curve itself says nothing about clothing. It is simply "
+  "an agreed place that is easy to draw random points from.")
+P("<b>How the two goals are balanced.</b> Training measures two things. The <i>reconstruction error</i> shows how "
+  "different the rebuilt image is from the original. The <i>Kullback–Leibler (KL) divergence</i> shows how far the codes "
+  "are from the bell curve. With only the first, the model would copy well but generate badly. With only the second, all "
+  "photos would get the same code area, and the decoder could draw only an average image. The training loss is the sum of "
+  "both and is called the <i>negative evidence lower bound (ELBO)</i>. The balance is not perfect: some gaps remain, as "
+  "Figure 6 shows.")
+P("<b>Why the model uses convolutions.</b> We recognise clothing by small details: the edge of a sleeve, the gap between "
+  "two trouser legs, the sole of a shoe. Each detail is a local pattern, a group of pixels that lie next to each other. "
+  "If the model misses these patterns, it cannot draw them in a new image.")
+P("A convolution is made to find local patterns. It slides a small filter, here 4 × 4 pixels, across the whole image. "
+  "One filter might react to vertical edges, for example. Because the same filter is used everywhere, the model learns an "
+  "edge once and can find it anywhere.")
+P("The main alternative was a fully connected network, which links every pixel to every output. It does not know which "
+  "pixels are neighbours, and it must learn the same edge again for every position. It also needs far more parameters: "
+  "about 4.9 million in the first layer, compared with 544 in mine. Convolutions therefore suit images better "
+  "(Goodfellow et al., 2016). I did not train a fully connected version, so I cannot say how much worse its images would "
+  "be.")
+P("<b>The encoder: from image to code.</b> I built the model in PyTorch. The encoder has to turn 784 pixels into a very "
+  "short code, so it shrinks the image step by step. Two convolutional layers with 32 and 64 filters reduce it from "
+  "28 × 28 to 14 × 14 to 7 × 7. They do this by moving the filter two pixels at a time (stride 2). Pooling layers could "
+  "also shrink the image, but they follow a fixed rule, while these layers learn what to keep. A dense layer with 256 "
+  "units then combines the details, because only together do they show a shirt or a boot. Two output layers give the mean "
+  "and the logarithm of the variance. The logarithm ensures that the variance is always positive.")
+P("<b>The decoder: from code to image.</b> The decoder draws the new images, so it affects the result most directly. It "
+  "does the encoder's work in reverse. Dense layers turn the code into a rough 7 × 7 layout with 64 channels. Two "
+  "transposed convolutions then enlarge it to 14 × 14 and 28 × 28. A transposed convolution draws small learned patterns "
+  "instead of finding them, which helps neighbouring pixels to form edges and surfaces.")
+P("Hidden layers use ReLU, a simple function that lets the network learn complex shapes. A sigmoid turns the output into "
+  "pixel values between 0 and 1. During training it is applied inside the loss, which is numerically more stable. Each "
+  "model has about 1.68 million parameters. The design has limits: the results below show that outlines survive, while "
+  "prints and thin straps are lost.")
 P("<b>Loss and training.</b> The reconstruction term is binary cross-entropy, summed over the 784 pixels. It treats "
   "each pixel as the probability of \"ink\". This is the standard choice for images scaled to 0 to 1 (Kingma &amp; "
   "Welling, 2014). Both models were trained for 20 epochs with Adam (learning rate 0.001, batch size 128). Adam's "
